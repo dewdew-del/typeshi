@@ -121,6 +121,19 @@ function Room({ roomId }: { roomId: string }) {
     navigate('/friends')
   }
 
+  // Host only: back to the waiting room with a new text, at any point in the race (the server checks the host).
+  const restart = async () => {
+    setError(null)
+    const { type, difficulty } = parseRoomLabel(room.text_type)
+    const err = await resetRoom(room.id, await raceText(type, difficulty))
+    if (err) setError(err)
+    else {
+      clearProgress()
+      send('refresh')
+      void refresh()
+    }
+  }
+
   if (room.status === 'lobby') {
     return (
       <Lobby
@@ -158,6 +171,7 @@ function Room({ roomId }: { roomId: string }) {
           void refresh()
         }}
         onLeave={leave}
+        onRestart={isHost ? restart : undefined}
       />
     )
   }
@@ -171,17 +185,7 @@ function Room({ roomId }: { roomId: string }) {
       isHost={isHost}
       progress={progress}
       error={error}
-      onAgain={async () => {
-        setError(null)
-        const { type, difficulty } = parseRoomLabel(room.text_type)
-        const err = await resetRoom(room.id, await raceText(type, difficulty))
-        if (err) setError(err)
-        else {
-          clearProgress()
-          send('refresh')
-          void refresh()
-        }
-      }}
+      onAgain={restart}
       onLeave={leave}
       onNext={async () => {
         await leaveRoom(room.id)
@@ -342,6 +346,8 @@ function Race(props: {
   onProgress: (pos: number, wpm: number) => void
   onSubmitted: () => void
   onLeave: () => void
+  /** Only for the host: restart the race for everyone. */
+  onRestart?: () => void
 }) {
   const { players, results, clockOffset } = props.data
   const room = props.data.room!
@@ -419,6 +425,9 @@ function Race(props: {
         <h1 className="text-3xl font-bold tracking-tight">Race</h1>
         <div className="flex gap-2.5">
           <span className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-bold tabular-nums">{started ? formatTime(elapsed) : countdown > 5 ? 'Waiting for players' : 'Get ready'}</span>
+          {props.onRestart && (
+            <button type="button" onClick={props.onRestart} className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-bold hover:bg-surface-2">Restart</button>
+          )}
           <button type="button" onClick={props.onLeave} className="rounded-full border border-border bg-surface px-4 py-2 text-sm font-bold hover:bg-surface-2">Leave</button>
         </div>
       </div>
@@ -504,7 +513,7 @@ function Results(props: {
           Next race
         </button>
         {isHost ? (
-          <button type="button" onClick={props.onAgain} disabled={!over} className="rounded-xl border border-border bg-surface px-7 py-3.5 text-[17px] font-bold hover:bg-surface-2 disabled:opacity-60">
+          <button type="button" onClick={props.onAgain} className="rounded-xl border border-border bg-surface px-7 py-3.5 text-[17px] font-bold hover:bg-surface-2 disabled:opacity-60">
             Race again
           </button>
         ) : (
