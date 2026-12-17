@@ -1,9 +1,10 @@
-import { useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { Logo } from '../components/layout/Logo'
 import { ThemeButton } from '../components/layout/ThemeButton'
 import { WALLPAPERS, pickWallpaper } from '../components/wallpaper/Wallpapers'
 import { useResolvedTheme } from '../lib/theme'
+import { useAuth } from '../storage/authStore'
 import { useUi } from '../stores/settings'
 import { PrivacyDialog } from './Privacy'
 
@@ -15,7 +16,13 @@ export function Landing() {
   const { Scene, ink } = WALLPAPERS[index]
   const colors = night ? ink.dark : ink.light
   const vars = { '--on-sky': colors.onSky, '--cta-bg': colors.cta, '--cta-fg': colors.ctaFg } as CSSProperties
+  // Just signed in with Google: go to the mode menu. Only once, so the logo still leads home later.
+  const toMenu = useAuth((s) => s.backFromLogin && s.user !== null)
+  useEffect(() => {
+    if (toMenu) useAuth.setState({ backFromLogin: false })
+  }, [toMenu])
 
+  if (toMenu) return <Navigate to="/play" replace />
   return (
     <div className="relative min-h-full overflow-hidden text-on-sky" style={vars}>
       <Scene night={night} />

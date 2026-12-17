@@ -22,6 +22,8 @@ interface AuthState {
   profile: Profile | null
   /** True for an anonymous guest session (races and the daily challenge as a guest). */
   isAnonymous: boolean
+  /** The page opened on the home page straight from Google sign-in (Supabase sends you to the site root when /play is not an allowed return address). */
+  backFromLogin: boolean
   init: () => void
   reloadProfile: () => Promise<void>
 }
@@ -32,6 +34,8 @@ export const useAuth = create<AuthState>()((set, get) => ({
   user: null,
   profile: null,
   isAnonymous: false,
+  // Read before Supabase removes ?code= from the address.
+  backFromLogin: typeof window !== 'undefined' && window.location.pathname === '/' && new URLSearchParams(window.location.search).has('code'),
 
   init: () => {
     if (!supabase) {
