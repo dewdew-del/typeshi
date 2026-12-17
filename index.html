@@ -11,17 +11,7 @@
     <!-- Start the connection to Supabase (login check, live features) while the page scripts load. -->
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <title>Typeshi – Learn to type. Race to the top.</title>
-    <script>
-      // Set the theme before first paint so there is no light/dark flash.
-      try {
-        var mode = (JSON.parse(localStorage.getItem('typeshi.settings') || localStorage.getItem('typeright.settings') || '{}').state || {}).theme || 'auto'
-        var h = new Date().getHours()
-        document.documentElement.dataset.theme = mode === 'auto' ? (h >= 6 && h < 18 ? 'light' : 'dark') : mode
-      } catch (e) {
-        var hh = new Date().getHours()
-        document.documentElement.dataset.theme = hh >= 6 && hh < 18 ? 'light' : 'dark'
-      }
-    </script>
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>
